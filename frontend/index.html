@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Task Manager</title>
+    <style>
+      body { font-family: sans-serif; margin: 2rem auto; max-width: 42rem; padding: 0 1rem; }
+      label { display: block; margin-top: 1rem; }
+      input, textarea, button { box-sizing: border-box; font: inherit; margin-top: 0.35rem; padding: 0.55rem; width: 100%; }
+      li { border-bottom: 1px solid #ddd; padding: 0.75rem 0; }
+      #error { color: #b00020; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Task Manager</h1>
+      <form id="task-form">
+        <label for="name">Task name</label>
+        <input id="name" name="name" required maxlength="255">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"></textarea>
+        <button type="submit">Add Task</button>
+      </form>
+      <p id="error" role="alert"></p>
+      <h2>Tasks</h2>
+      <ul id="tasks"></ul>
+    </main>
+    <script>
+      const taskList = document.querySelector("#tasks");
+      const errorMessage = document.querySelector("#error");
+
+      async function loadTasks() {
+        const response = await fetch("/api/tasks");
+        if (!response.ok) throw new Error("Could not load tasks.");
+        const tasks = await response.json();
+        taskList.replaceChildren();
+        for (const task of tasks) {
+          const item = document.createElement("li");
+          const title = document.createElement("strong");
+          title.textContent = task.name;
+          const description = document.createElement("p");
+          description.textContent = task.description || "";
+          item.append(title, description);
+          taskList.append(item);
+        }
+      }
+
+      document.querySelector("#task-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorMessage.textContent = "";
+        const formData = new FormData(event.currentTarget);
+        try {
+          const response = await fetch("/api/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: formData.get("name"),
+              description: formData.get("description"),
+            }),
+          });
+          if (!response.ok) throw new Error("Could not add task.");
+          event.currentTarget.reset();
+          await loadTasks();
+        } catch (error) {
+          errorMessage.textContent = error.message;
+        }
+      });
+
+      loadTasks().catch((error) => {
+        errorMessage.textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

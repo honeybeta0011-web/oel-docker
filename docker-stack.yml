@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_DATABASE: tasks_db
+    secrets:
+      - db_password
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+
+  backend:
+    image: oel-backend:latest
+    secrets:
+      - db_password
+    deploy:
+      replicas: 2
+
+  frontend:
+    image: oel-frontend:latest
+    ports:
+      - "8080:80"
+    deploy:
+      replicas: 1
+
+secrets:
+  db_password:
+    external: true
+
+volumes:
+  db_data:
